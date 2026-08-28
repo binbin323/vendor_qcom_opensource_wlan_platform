@@ -48,6 +48,8 @@ KBUILD_OPTIONS += CONFIG_CNSS2_SSR_DRIVER_DUMP=y
 endif
 endif
 
+KBUILD_OPTIONS += CONFIG_ICNSS2=
+
 all: modules
 
 %:
