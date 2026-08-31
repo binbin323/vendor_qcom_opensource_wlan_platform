@@ -74,6 +74,7 @@
 #define CNSS_FS_NAME			"cnss"
 #define CNSS_FS_NAME_SIZE		15
 #define CNSS_DEVICE_NAME_SIZE		16
+#define CNSS_XJMZ_NAME_LEN		20
 #define QRTR_NODE_FW_ID_BASE		7
 
 #define POWER_ON_RETRY_DELAY_MS         500
@@ -683,6 +684,7 @@ struct cnss_plat_data {
 	struct device **pd_devs;
 	int pd_count;
 	struct cnss_xo_trim_config xo_trim_conf;
+	char xjmz_bdf_suffix[CNSS_XJMZ_NAME_LEN];
 };
 
 #if IS_ENABLED(CONFIG_ARCH_QCOM)

@@ -26,6 +26,10 @@
 #define BIN_BDF_FILE_NAME_GF_PREFIX	"bdwlang.b"
 #define REGDB_FILE_NAME			"regdb.bin"
 #define HDS_FILE_NAME			"hds.bin"
+#define XJMZ_BIN_BDF_FILE_NAME		"bdwlan_%s.bin"
+#define XJMZ_ELF_BDF_FILE_NAME		"bdwlan_%s.elf"
+#define XJMZ_REGDB_FILE_NAME		"regdb_%s.bin"
+#define XJMZ_HDS_FILE_NAME		"bds_%s.bin"
 #define CHIP_ID_GF_MASK			0x10
 
 #define QDSS_TRACE_CONFIG_FILE		"qdss_trace_config"
@@ -720,6 +724,10 @@ static int cnss_get_bdf_file_name(struct cnss_plat_data *plat_priv,
 			if (plat_priv->chip_info.chip_id & CHIP_ID_GF_MASK)
 				snprintf(filename_tmp, filename_len,
 					 ELF_BDF_FILE_NAME_GF);
+			else if (plat_priv->xjmz_bdf_suffix[0])
+				snprintf(filename_tmp, filename_len,
+					 XJMZ_ELF_BDF_FILE_NAME,
+					 plat_priv->xjmz_bdf_suffix);
 			else
 				snprintf(filename_tmp, filename_len,
 					 ELF_BDF_FILE_NAME);
@@ -744,6 +752,10 @@ static int cnss_get_bdf_file_name(struct cnss_plat_data *plat_priv,
 			if (plat_priv->chip_info.chip_id & CHIP_ID_GF_MASK)
 				snprintf(filename_tmp, filename_len,
 					 BIN_BDF_FILE_NAME_GF);
+			else if (plat_priv->xjmz_bdf_suffix[0])
+				snprintf(filename_tmp, filename_len,
+					 XJMZ_BIN_BDF_FILE_NAME,
+					 plat_priv->xjmz_bdf_suffix);
 			else
 				snprintf(filename_tmp, filename_len,
 					 BIN_BDF_FILE_NAME);
@@ -764,10 +776,20 @@ static int cnss_get_bdf_file_name(struct cnss_plat_data *plat_priv,
 		}
 		break;
 	case CNSS_BDF_REGDB:
-		snprintf(filename_tmp, filename_len, REGDB_FILE_NAME);
+		if (plat_priv->xjmz_bdf_suffix[0])
+			snprintf(filename_tmp, filename_len,
+				 XJMZ_REGDB_FILE_NAME,
+				 plat_priv->xjmz_bdf_suffix);
+		else
+			snprintf(filename_tmp, filename_len, REGDB_FILE_NAME);
 		break;
 	case CNSS_BDF_HDS:
-		snprintf(filename_tmp, filename_len, HDS_FILE_NAME);
+		if (plat_priv->xjmz_bdf_suffix[0])
+			snprintf(filename_tmp, filename_len,
+				 XJMZ_HDS_FILE_NAME,
+				 plat_priv->xjmz_bdf_suffix);
+		else
+			snprintf(filename_tmp, filename_len, HDS_FILE_NAME);
 		break;
 	default:
 		cnss_pr_err("Invalid BDF type: %d\n",

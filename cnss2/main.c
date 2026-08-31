@@ -15,6 +15,7 @@
 #include <linux/pm_wakeup.h>
 #include <linux/reboot.h>
 #include <linux/rwsem.h>
+#include <linux/string.h>
 #include <linux/suspend.h>
 #include <linux/timer.h>
 #include <linux/thermal.h>
@@ -5383,6 +5384,76 @@ cnss_use_nv_mac(struct cnss_plat_data *plat_priv)
 				     "use-nv-mac");
 }
 
+static int cnss_init_xjmz_bdf_suffix(struct cnss_plat_data *plat_priv)
+{
+	struct device_node *node = plat_priv->plat_dev->dev.of_node;
+	struct device_node *bootinfo;
+	const char *model_name, *bdf_suffix;
+	u32 project_id, rf_id, model_count, model_id, active_model_id, i;
+	int ret;
+
+	if (!of_property_read_bool(node, "use-xjmz-bdf"))
+		return 0;
+
+	bootinfo = of_find_node_by_path("/bootinfo");
+	if (!bootinfo)
+		return -ENODEV;
+
+	ret = of_property_read_u32(bootinfo, "project_id", &project_id);
+	if (!ret)
+		ret = of_property_read_u32(bootinfo, "rf_id", &rf_id);
+	of_node_put(bootinfo);
+	if (ret) {
+		cnss_pr_err("Failed to read board identity, err = %d\n", ret);
+		return ret;
+	}
+
+	ret = of_property_read_u32(node, "xjmz,model-count", &model_count);
+	if (ret || !model_count) {
+		cnss_pr_err("Failed to read XJMZ model count, err = %d\n", ret);
+		return ret ?: -EINVAL;
+	}
+
+	active_model_id = project_id << 8 | rf_id;
+	for (i = 0; i < model_count; i++) {
+		ret = of_property_read_u32_index(node, "xjmz,model-ids", i,
+						 &model_id);
+		if (ret)
+			return ret;
+
+		ret = of_property_read_string_index(node, "xjmz,model-names", i,
+						    &model_name);
+		if (ret)
+			return ret;
+
+		ret = of_property_read_string_index(node, "xjmz,bdf-suffixs", i,
+						    &bdf_suffix);
+		if (ret)
+			return ret;
+
+		if (strnlen(model_name, CNSS_XJMZ_NAME_LEN) ==
+			CNSS_XJMZ_NAME_LEN ||
+		    strnlen(bdf_suffix, CNSS_XJMZ_NAME_LEN) ==
+			CNSS_XJMZ_NAME_LEN)
+			return -EINVAL;
+
+		if (model_id != active_model_id)
+			continue;
+
+		ret = strscpy(plat_priv->xjmz_bdf_suffix, bdf_suffix,
+			      sizeof(plat_priv->xjmz_bdf_suffix));
+		if (ret < 0)
+			return ret;
+
+		cnss_pr_dbg("XJMZ model matched: id = %#x, name = %s, BDF suffix = %s\n",
+			    model_id, model_name, plat_priv->xjmz_bdf_suffix);
+		return 0;
+	}
+
+	cnss_pr_err("XJMZ model not found for id %#x\n", active_model_id);
+	return -EINVAL;
+}
+
 static int cnss_get_dev_cfg_node(struct cnss_plat_data *plat_priv)
 {
 	struct device_node *child;
@@ -5800,6 +5871,10 @@ static int cnss_probe(struct platform_device *plat_dev)
 		cnss_pr_err("Failed to get device cfg node, err = %d\n", ret);
 		goto reset_plat_dev;
 	}
+
+	ret = cnss_init_xjmz_bdf_suffix(plat_priv);
+	if (ret)
+		goto reset_plat_dev;
 
 	cnss_initialize_mem_pool(plat_priv->device_id);
 
